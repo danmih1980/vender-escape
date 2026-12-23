@@ -116,7 +116,10 @@ for(let i=0;i<9;i++){
     box(hazard,w,.24,.22,new T.MeshBasicMaterial({color:0xff1047}),0,.63,0)
     box(hazard,w,.08,.24,new T.MeshBasicMaterial({color:0xffe9cf}),0,.63,0)
    }
-   island.course.push({x,w,d,p,trap,hazard})
+   const vine=new T.Group();p.add(vine);vine.position.z=hazard.position.z
+   box(vine,w,.25,.25,0x195737,0,.53,0)
+   for(let l=0;l<7;l++)mesh(vine,new T.ConeGeometry(.15,.43,6),0xf56b41,(l-3)*w/7,.83,0)
+   island.course.push({x,originalX:x,w,d,p,trap,hazard,vine})
   }
   island.finish=island.start-island.course.length*11
  }
@@ -127,10 +130,10 @@ for(let i=0;i<11;i++){
  let k=keycap(robot,palette[i%8],letters[i]);k.scale.set(.29,.31,.25);k.position.set(0,.94+i*.24,-.78);pack.push(k)
 }
 const lavaMat=new T.ShaderMaterial({
- uniforms:{time:{value:0}},
+ uniforms:{time:{value:0},realm:{value:0}},
  vertexShader:`varying vec2 p;
  void main(){vec4 w=modelMatrix*vec4(position,1.);p=w.xz;gl_Position=projectionMatrix*viewMatrix*w;}`,
- fragmentShader:`varying vec2 p;uniform float time;
+ fragmentShader:`varying vec2 p;uniform float time;uniform int realm;
  void main(){
  vec2 a=p*.84;float t=time*.52;
  a+=.44*sin(a.yx*1.32+t)+.16*cos(a.yx*3.1-t);
@@ -138,6 +141,10 @@ const lavaMat=new T.ShaderMaterial({
  vec3 c=mix(vec3(.71,.055,.12),vec3(1.,.32,.035),smoothstep(-2.,1.4,v));
  c=mix(c,vec3(1.,.8,.15),1.-smoothstep(.0,.32,abs(v-.42)));
  c=mix(c,vec3(1.,.49,.33),smoothstep(20.,72.,distance(cameraPosition.xz,p)));
+ if(realm==1)c=mix(vec3(.03,.31,.06),vec3(.76,1.,.04),smoothstep(-1.6,1.3,v))+.22*step(1.7,v);
+ if(realm==2)c=mix(vec3(.02,.38,.7),vec3(.17,.88,.95),.5+.23*v)+.38*(1.-smoothstep(.0,.11,abs(v-1.6)));
+ if(realm==3)c=mix(vec3(.045,.18,.12),vec3(.25,.57,.23),.5+.2*v);
+ if(realm==4)c=mix(vec3(.72,.39,.13),vec3(1.,.81,.38),.5+.38*sin(v*.87+p.y*2.+t));
  gl_FragColor=vec4(c,1.);}`
 })
 const lava=mesh(scene,new T.PlaneGeometry(280,1080),lavaMat,0,-2.35,-420);lava.rotation.x=-Math.PI/2
@@ -215,12 +222,189 @@ function animateBoss(a){
  }
  if(chasing)$('danger').textContent=names[save]+' • '+lead.toFixed(1)+' m'+(shot>0?'  🔥':'')
  $('danger').style.background=lead<3?'#ac1632':'#361c4b'
- if($('power').value!==training)$('speed').textContent='⚡ '+sprint().toFixed(1)+' m/s'
- $('power').value=training
+ if(Math.abs($('power').value-training*4.7)>.00001)$('speed').textContent='⚡ '+sprint().toFixed(1)+' m/s'
+ $('power').value=training*4.7
 }
 let keys={},joyX=0,joyZ=0,pointer=null,vy=0,floor=true,save=0,won=false,paused=false,clock=0,buffer=0,muted=false,audio,tipTime=7
 let stock=0,walked=0,blocked=false
 const pos=robot.position
+const worlds=[
+ ['🌋','Lavă','#ff8a65','#604dba','Evită țepii, laserele și lava.'],
+ ['🧪','Acid','#a3f669','#264259','Sari peste jeturile de acid.'],
+ ['🐊','Laguna crocodililor','#78e7fa','#2073cd','Sari peste crocodilii care ies din apă.'],
+ ['🌴','Junglă','#9be1a2','#226961','Sari peste lianele cu spini.'],
+ ['🏜️','Nisip mișcător','#ffd386','#e26158','Nu sta nemișcat pe nisip!']
+]
+const tiers=[['Start',0,11],['Turbo',1,12],['Fulger',3,13],['Cometă',5,14]]
+let world=0,tier=0,cups=0,musicOn=true,records=worlds.map(()=>({})),sinking=0
+const saveKey='vender.progress.1'
+function persist(){
+ records[world]={stage:save,built:islands[save].built,stock,bonus:islands[save].bonus.map(k=>k.visible)}
+ try{localStorage.setItem(saveKey,JSON.stringify({records,world,tier,cups,training,musicOn,muted}))}
+ catch{$('storage').hidden=false}
+}
+function loadProfile(){
+ try{
+  const data=JSON.parse(localStorage.getItem(saveKey))
+  if(data&&Array.isArray(data.records)&&data.records.length===5&&worlds[data.world]&&tiers[data.tier]){
+   records=data.records;world=data.world;tier=data.tier;cups=data.cups;training=data.training;musicOn=data.musicOn;muted=data.muted
+  }
+ }catch{$('storage').hidden=false}
+}
+const limit=()=>tiers[tier][2]
+const portal=group(0,0,0)
+const halo=mesh(portal,new T.TorusGeometry(1.63,.19,8,48),new T.MeshBasicMaterial({color:0x9b53ff}),0,1.81,0)
+mesh(portal,new T.TorusGeometry(1.42,.065,8,48),new T.MeshBasicMaterial({color:0x63fff8}),0,1.81,.06)
+mesh(portal,new T.CircleGeometry(1.4,40),new T.MeshBasicMaterial({color:0x5113ce,opacity:.72,transparent:true,side:T.DoubleSide}),0,1.81,0)
+const spark=new T.Group();portal.add(spark);spark.position.y=1.81
+for(let n=0;n<12;n++)sphere(spark,.078,0xfcfaff,Math.sin(n*.524)*1.62,Math.cos(n*.524)*1.62,.21)
+const portalLabel=label(portal,'LUMI',2.55,1.3,1.8,'#ffffff');portalLabel.position.z=.2;portalLabel.rotation.x=0
+const trees=[],creatures=[],jets=[]
+for(let n=0;n<16;n++){
+ const tree=group(0,0,0)
+ mesh(tree,new T.CylinderGeometry(.41,.78,8,7),0x743c26,0,1,0)
+ for(let i=0;i<5;i++){
+  const leaf=sphere(tree,1,i%2?0x48db62:0x15854f,Math.cos(i*1.257)*1.8,5+Math.sin(i),Math.sin(i*1.257)*1.8)
+  leaf.scale.set(3.2,.83,1.35);leaf.rotation.y=-i*1.257
+ }
+ trees.push(tree)
+}
+for(let n=0;n<9;n++){
+ const croc=group(0,0,0)
+ box(croc,2.1,1.06,2.8,0x29913f,0,.2,-.4,.4)
+ box(croc,1.75,.52,2.2,0xa9d742,0,.08,1.56)
+ const jaw=box(croc,1.84,.54,2.12,0x4ab537,0,.98,1.53)
+ for(let side of [-1,1]){
+  sphere(croc,.31,gold,side*.6,1.04,.49);sphere(croc,.16,dark,side*.6,1.1,.71)
+  for(let j=0;j<4;j++)mesh(croc,new T.ConeGeometry(.135,.34,5),0xffffff,.72*side,.44,1+j*.43)
+ }
+ croc.userData.jaw=jaw;creatures.push(croc)
+ const jet=group(0,0,0)
+ mesh(jet,new T.CylinderGeometry(.47,.85,3,8),0x82ff00,0,-1.45,0)
+ for(let j=0;j<5;j++)sphere(jet,.21,0xc3ff27,Math.cos(j*2)*.7,.16+Math.sin(j)*.25,Math.sin(j*2)*.7)
+ jets.push(jet)
+}
+const rockColors=[0x433564,0x245044,0x147989,0x155633,0xb05538],tops=[0xff7722,0xaaff00,0xfffbbb,0x4ec359,0xffbe53]
+const beltColors=[0x33ffa2,0x48ddff,0xffb338,0xff67e8]
+function updateGear(){
+ $('cups').textContent=cups
+ $('power').max=limit()-6.3
+ $('power').value=training*4.7
+ $('speed').textContent='⚡ '+sprint().toFixed(1)+' m/s'
+ $('tier').textContent=tiers[tier][0]+' · max '+limit()
+ for(let a of islands)for(let b of a.belts||[])b.material=gearMaterials[tier]
+}
+const gearMaterials=beltColors.map(color=>new T.MeshStandardMaterial({color}))
+function enterWorld(i){
+ world=i
+ const w=worlds[i],record=records[i]||{}
+ save=record.stage||0;stock=record.stock||0;walked=sinking=0;won=save===8
+ if(won){save=stock=0;won=false}
+ lavaMat.uniforms.realm.value=i
+ scene.fog.color.set(w[2]);document.body.style.background='linear-gradient('+w[3]+','+w[2]+' 45%)'
+ $('realm').textContent=w[0]+' '+w[1]
+ for(const g of peaks){
+  g.children[0].material.color.setHex(rockColors[i]);g.children[1].material.color.setHex(tops[i])
+  g.scale.y=[1,.72,.28,.66,1.1][i]
+ }
+ for(let [n,a] of islands.entries()){
+  a.built=n<save?a.count:n===save?record.built||0:0
+  a.parts.forEach((k,j)=>{k.visible=j<a.built;k.userData.born=-2})
+  a.bonus.forEach((k,j)=>k.visible=n===save?(record.bonus?.[j]??true):true)
+  for(let [j,t] of (a.course||[]).entries()){
+   t.x=t.originalX*(i%2?-1:1)
+   t.p.position.x=t.x
+   t.p.children[1].material=surfaces[i]
+   t.vine.visible=i===3
+   t.hazard.visible=i!==3
+  }
+ }
+ respawn();clear();updateGear();tip(w[0]+' '+w[1]+' • '+w[4])
+}
+const surfaces=[0x7166b5,0x487343,0x307bb3,0x488735,0xe29d4e].map(color=>new T.MeshStandardMaterial({color}))
+function height(j){return Math.sin(clock*3+j*1.8)*.55-.12}
+function scenery(a){
+ portal.position.set(-5.95,0,a.z-4.58);spark.rotation.z=clock*1.4
+ for(let [j,g] of trees.entries()){
+  g.visible=world===3||world===2
+  if(g.visible)g.position.set((j%2?1:-1)*(10+Math.sin(j)*2),Math.sin(j*7),Math.ceil(pos.z/10)*10-10*Math.floor(j/2))
+ }
+ for(let j=0;j<9;j++){
+  const c=creatures[j],jet=jets[j],t=a.course?.[j]
+  c.visible=world===2&&(!!t||j>=7);jet.visible=world===1&&(!!t||j>=7)
+  const moving=j>=7
+  if(!c.visible&&!jet.visible)continue
+  let x=moving?(j===7?-1:1)*(5+Math.sin(clock+j)*1.7):t.x
+  let z=moving?a.edge-4-(j-7)*4:a.start-j*11-t.d-1.42
+  if(c.visible){
+   c.position.set(x,moving?-2.29:height(j)-.74,z)
+   c.rotation.y=moving?Math.sin(clock+j):Math.PI/2
+   c.userData.jaw.rotation.x=-.19-.16*Math.sin(clock*6+j)
+  }else jet.position.set(x,moving?height(j)-1.4:height(j)+.46,z)
+ }
+}
+function panel(type){
+ if(paused)return
+ paused=true;clear();syncMusic()
+ const shop=type==='shop'
+ $('headline').textContent=shop?'Benzi de alergare':'Portalul lumilor'
+ $('detail').textContent=shop?'🏆 '+cups+' trofee • Banda cumpărată se activează în toate lumile.':'Alege o lume. Etapa curentă se salvează automat.'
+ $('choices').replaceChildren()
+ ;(shop?tiers:worlds).forEach((item,i)=>{
+  const btn=document.createElement('button')
+  if(shop){
+   btn.disabled=i<=tier||cups<item[1]
+   btn.textContent=item[0]+' • '+item[2]+' m/s   '+(i===tier?'✓ Activă':i<tier?'Depășită':'🏆 '+item[1])
+   btn.onclick=()=>{
+    if(i<=tier||cups<item[1])return
+    cups-=item[1];tier=i;updateGear();persist();closePanel();ping(950);tip('Bandă '+item[0]+' activă! Aleargă ca să atingi '+limit()+' m/s.')
+   }
+  }else{
+   const stage=i===world?save:records[i].stage||0
+   btn.textContent=item[0]+' '+item[1]+' · '+(stage===8?'✓ Rejoacă':(stage+1)+'/8')+(i===world?' ✓':'')
+   btn.onclick=()=>{persist();if(i!==world)enterWorld(i);persist();closePanel()}
+  }
+  $('choices').append(btn)
+ })
+ $('panel').showModal()
+}
+function closePanel(){
+ $('panel').close();paused=false
+ if(Math.hypot(pos.x+5.95,pos.z-islands[save].z+4.58)<1.55)pos.z=islands[save].z-2.7
+ syncMusic()
+}
+$('panel').oncancel=e=>{e.preventDefault();closePanel()}
+$('back').onclick=closePanel
+$('shop').onclick=()=>panel('shop')
+$('realm').onclick=()=>panel('worlds')
+let soundtrack,trackReady=false,playing=false
+function syncMusic(){
+ if(!audio)return
+ if(paused||muted||!musicOn||document.hidden){
+  if(playing){soundtrack.stop();soundtrack.disconnect();playing=false}
+  return
+ }
+ if(trackReady&& !playing){
+  soundtrack=audio.createBufferSource();soundtrack.buffer=trackReady;soundtrack.loop=true
+  const volume=audio.createGain();volume.gain.value=.29
+  soundtrack.connect(volume);volume.connect(audio.destination);soundtrack.start();playing=true
+ }
+}
+let loading=false
+function unlock(){
+ if(!window.AudioContext)return
+ audio??=new AudioContext();audio.resume()
+ if(!loading&&!trackReady){
+  loading=true
+  fetch('./music.mp3').then(r=>r.arrayBuffer()).then(b=>audio.decodeAudioData(b)).then(track=>{trackReady=track;syncMusic()}).catch(()=>{loading=false})
+ }
+ syncMusic()
+}
+$('music').onclick=()=>{musicOn=!musicOn;$('music').textContent=musicOn?'♫':'♫ ×';syncMusic();persist()}
+addEventListener('keydown',unlock)
+addEventListener('touchend',unlock)
+addEventListener('pagehide',persist)
+
 function ping(f){if(muted||!window.AudioContext)return;audio??=new AudioContext();audio.resume();let o=audio.createOscillator(),gain=audio.createGain();o.frequency.value=f;gain.gain.value=.07;gain.gain.exponentialRampToValueAtTime(.001,audio.currentTime+.17);o.connect(gain);gain.connect(audio.destination);o.start();o.stop(audio.currentTime+.18)}
 function tip(t){$('tip').hidden=false;$('tip').textContent=t;tipTime=3}
 function hud(){
@@ -232,30 +416,30 @@ function hud(){
  pack.forEach((k,i)=>k.visible=i<stock)
 }
 function respawn(){
- resetBoss()
+ resetBoss();sinking=0
  pos.set(0,0,islands[save].z+2.6);floor=true;vy=buffer=0;blocked=false;robot.rotation.y=0
  camera.position.set(0,7.3,pos.z+9);hud()
 }
 function clear(){keys={};pointer=null;joyX=joyZ=buffer=0;$('stick').style.transform='none'}
 function menu(){
- paused=true;clear();$('title').textContent=won?'Vender a evadat!':'Pauză'
- $('info').textContent=won?'Ai trecut de 8 boși și ai scăpat din vulcan!':'Pe banda verde, ține înainte până la 11 m/s, apoi ieși lateral. Adună taste pe insulă și construiește podul. La capăt începe urmărirea. Sari de pe dungile galbene peste țepi, lasere și lavă. Evită cercurile roșii. Pe calculator folosește WASD sau săgețile și Spațiu.'
+ paused=true;clear();syncMusic();persist();$('title').textContent=won?'Vender a evadat!':'Pauză'
+ $('info').textContent=won?'Ai trecut de 8 boși! Ai primit încă un trofeu.':'Pe bandă, ține înainte până la viteza maximă, apoi ieși lateral. Adună taste pe insulă și construiește podul. La capăt începe urmărirea. Sari de pe dungile galbene peste țepi, lasere și goluri. Evită cercurile roșii. Pe calculator folosește WASD sau săgețile și Spațiu.'
  $('play').textContent=won?'Joacă din nou':'Continuă';$('again').hidden=won;$('menu').showModal()
 }
 function resume(restart){
  if(restart){
-  save=stock=walked=training=0;won=false
+  save=stock=walked=0;won=false
   for(let a of islands){a.built=0;a.parts.forEach(k=>k.visible=false);a.bonus.forEach(k=>k.visible=true)}
   respawn();tip('Intră pe o bandă verde și ține înainte!')
  }
- paused=false;$('menu').close()
+ paused=false;$('menu').close();persist();syncMusic()
 }
 $('pause').onclick=menu;$('play').onclick=()=>resume(won);$('again').onclick=()=>resume(true)
 $('menu').oncancel=e=>{e.preventDefault();resume(won)}
-$('sound').onclick=()=>{muted=!muted;$('sound').textContent=muted?'🔇':'🔊';ping(540)}
+$('sound').onclick=()=>{muted=!muted;$('sound').textContent=muted?'🔇':'🔊';ping(540);syncMusic();persist()}
 function jump(){buffer=.17}
 $('jump').onpointerdown=jump
-addEventListener('pointerdown',()=>{if(!muted&&window.AudioContext){audio??=new AudioContext();audio.resume()}})
+addEventListener('pointerdown',unlock)
 const pad=$('pad')
 function drag(e){if(pointer!==e.pointerId)return;let r=pad.getBoundingClientRect(),a=e.clientX-r.left-r.width/2,b=e.clientY-r.top-r.height/2,m=Math.max(r.width*.27,Math.hypot(a,b));joyX=a/m;joyZ=b/m;$('stick').style.transform='translate('+joyX*59+'%,'+joyZ*59+'%)'}
 pad.onpointerdown=e=>{pointer=e.pointerId;pad.setPointerCapture(pointer);drag(e)}
@@ -275,18 +459,21 @@ function step(dt){
  const a=islands[save],oldX=pos.x,oldZ=pos.z,edge=a.edge-a.built*stride
  const belt=floor&&Math.abs(Math.abs(pos.x)-4.95)<1.62&&Math.abs(pos.z-a.z-2.7)<2
  const running=belt&&dz<-.35&&Math.abs(dx)<.43
- if(belt&&!trainingNow)tip('Ține înainte ca să crești viteza. Ieși lateral.')
+ if(belt&&!trainingNow)tip(sprint()>=limit()-.001?'Viteză maximă! Ieși lateral.':'Ține înainte ca să crești viteza. Ieși lateral.')
+ if(trainingNow&&!belt)persist()
  trainingNow=belt
  if(running){
-  if(training<1){
-   training=Math.min(1,training+dt/2.7)
-   if(training===1){ping(1150);tip('Viteză maximă! Ieși lateral și construiește podul.')}
+  if(sprint()<limit()-.00001){
+   training=Math.min((limit()-6.3)/4.7,training+dt*(1+tier*.45)/2.7)
+   if(Math.floor(clock*5)!==Math.floor((clock-dt)*5))persist()
+   if(sprint()>=limit()-.00001){persist();ping(1150);tip('Viteză maximă! Ieși lateral și construiește podul.')}
   }
   robot.rotation.y=Math.PI
  }else if(len>.1){
   pos.x+=dx*v*dt;pos.z+=dz*v*dt;robot.rotation.y=Math.atan2(dx,dz)
   if(dz<0&&Math.abs(dx)<.26&&Math.abs(pos.x)<1.9&&pos.z<a.edge+1&&pos.z>a.start)pos.x*=Math.exp(-5*dt)
  }
+ if(floor&&Math.hypot(pos.x+5.95,pos.z-a.z+4.58)<1.36){panel('worlds');return}
  if(pos.z>a.z+half-.35)pos.z=a.z+half-.35
  if(floor&&oldZ>=a.edge&&Math.abs(oldX)<=8.45&&stock<11){
   walked+=Math.hypot(pos.x-oldX,pos.z-oldZ)
@@ -319,18 +506,28 @@ function step(dt){
  if(floor)pos.y=vy=0
  shadow.visible=pos.y>=0&&!!supported;shadow.position.set(pos.x,.07,pos.z)
  feet.forEach((f,i)=>f.position.z=(i?1:-1)*(!floor?.2:len>.1?Math.sin(clock*15)*.24:0))
+ if(world===4&&onPad&&floor&&len<.2){
+  sinking+=dt
+  if(sinking>.48){lose('Te-a înghițit nisipul!');return}
+ }else sinking=0
+ if(pad&&along>pad.d+.42&&along<pad.d+2.35&&Math.abs(pos.x-pad.x)<1.6&&pos.y<height(padIndex)+.77&&(world===1||world===2)){
+  lose(world===1?'Te-a stropit acidul!':'Te-a prins un crocodil!');return
+ }
+ if(world===4&&onPad&&floor)shadow.scale.setScalar(1+sinking);else shadow.scale.setScalar(1)
  if(onPad&&Math.abs(along-pad.d+.5)<.51&&pos.y<.89){
-  lose(pad.trap==='laser'?'Ai atins laserul!':'Ai atins țepii!');return
+  lose(world===3?'Ai atins liana!':pad.trap==='laser'?'Ai atins laserul!':'Ai atins țepii!');return
  }
  if(next&&floor){
-  save++;walked=training=0;resetBoss();ping(990);hud()
-  if(save===8){won=true;menu()}else tip('Etapa '+(save+1)+' • Antrenează-te pe banda verde!')
+  save++;walked=0;cups++;resetBoss();updateGear();persist();ping(990);hud()
+  if(save===8){won=true;menu()}else tip('🏆 +1 trofeu • Etapa '+(save+1)+' • Deschide magazinul!')
   return
  }
- if(pos.y< -2.25){lose('Ai căzut în lavă!');return}
+ if(pos.y< -2.25){lose(['Ai căzut în lavă!','Ai căzut în acid!','Ai căzut în apă!','Ai căzut în mlaștină!','Ai căzut în nisip!'][world]);return}
  if((dist>=0||chasing)&&a.built===a.count){lastZ=oldZ;pursue(dt,a)}
 }
-respawn()
+loadProfile()
+$('sound').textContent=muted?'🔇':'🔊';$('music').textContent=musicOn?'♫':'♫ ×'
+enterWorld(world)
 let prev=performance.now()
 function frame(now){
  requestAnimationFrame(frame);let dt=Math.min(.07,(now-prev)/1000);prev=now
@@ -350,7 +547,7 @@ function frame(now){
   for(let k of a.parts)if(k.visible)k.position.y=-1.7*Math.max(0,1-(clock-k.userData.born)/.12)**2
  }
  for(let g of peaks)g.visible=Math.abs(g.position.z-pos.z)<75
- animateBoss(islands[save])
+ scenery(islands[save]);animateBoss(islands[save])
  renderer.render(scene,camera)
 }
 requestAnimationFrame(frame)

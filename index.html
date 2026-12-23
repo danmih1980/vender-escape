@@ -22,10 +22,25 @@ section b{background:#ffdf53;color:#241c53;border-radius:10px;padding:4px 9px}pr
 #danger{right:0;color:#ffdd6b}
 @media(max-width:530px){#stats,#danger{top:116px;font-size:12px;padding:6px}aside{font-size:12px}}
 dialog{overflow:auto;touch-action:pan-y}
+
+#tools{position:absolute;right:0;top:66px;display:grid;gap:6px;justify-items:end}
+#tools button{font-size:14px;padding:8px 13px;min-height:40px}
+#realm{background:#46269aef}#shop{color:#ffdc5a}#danger{top:162px}
+#tier{font-size:12px;color:#fff;padding:3px 0}
+#storage{position:absolute;top:200px;background:#302149;color:white}
+#choices button{margin:7px 0;padding:9px;font-size:16px}
+#choices button:disabled{opacity:.68}
+#back{background:#4bf0ce;color:#201847}
+#panel{max-height:90svh;overflow:auto;padding:17px}
+#panel *{touch-action:pan-y}#panel h2,#panel p{margin:7px auto}
+@media(max-width:850px){section progress{display:none}nav{gap:4px}nav button{min-width:40px;min-height:40px;font-size:17px}}
+@media(max-width:575px){section{top:51px}#tools{top:108px}#tools button{font-size:12px;padding:5px 7px;min-height:35px}#danger{top:189px}#stats{top:108px}}
+@media(max-height:500px){#tools{top:47px}#tools button{font-size:12px;min-height:32px}#danger{top:122px}#stats{top:53px}}
 </style>
-<canvas id="view"></canvas><main><header><h1>VENDER<br><b>ESCAPE</b></h1><section><span id="level"></span><progress max="4" value="0" id="bar"></progress><span id="parts"></span><b>Taste <span id="score">0</span></b></section><nav><button id="sound" aria-label="Sunet">🔊</button><button id="pause" aria-label="Pauză">Ⅱ</button></nav></header>
-<div id="stats"><span id="speed">⚡ 6.3 m/s</span><progress id="power" max="1" value="0"></progress></div><div id="danger" hidden></div><aside id="tip">Intră pe o bandă verde și ține înainte ca să prinzi viteză!</aside>
+<canvas id="view"></canvas><main><header><h1>VENDER<br><b>ESCAPE</b></h1><section><span id="level"></span><progress max="4" value="0" id="bar"></progress><span id="parts"></span><b>Taste <span id="score">0</span></b></section><nav><button id="music" aria-label="Muzică">♫</button><button id="sound" aria-label="Sunet">🔊</button><button id="pause" aria-label="Pauză">Ⅱ</button></nav></header>
+<div id="stats"><span id="speed">⚡ 6.3 m/s</span><div id="tier"></div><progress id="power" max="1" value="0"></progress></div><div id="tools"><button id="realm"></button><button id="shop">🏆 <span id="cups">0</span> · Magazin</button></div><small id="storage" hidden>Salvarea locală nu este disponibilă.</small><div id="danger"  hidden></div><aside id="tip">Intră pe o bandă verde și ține înainte ca să prinzi viteză!</aside>
 <div id="pad"><div id="stick"></div></div><button id="jump"><span>↑</span>SALT</button></main>
+<dialog id="panel"><h2 id="headline"></h2><p id="detail"></p><div id="choices"></div><button id="back">Înapoi la joc</button></dialog>
 <dialog id="menu"><h2 id="title">Pauză</h2><p id="info"></p><small id="status"></small><button id="play">Continuă</button><button id="again">De la început</button></dialog>
 <script src="game.js"></script>
 <script>

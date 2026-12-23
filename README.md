@@ -1,7 +1,11 @@
 # Vender Escape
 [Joc 3D pentru un jucător](https://danmih1980.github.io/vender-escape/)
 
-Intră pe o bandă verde și ține înainte până ajungi la 11 m/s. Ieși lateral. Strânge taste mergând pe insulă și construiește podul peste lavă. Dincolo de fiecare pod te urmărește un boss. Sari de pe dungile galbene peste țepi, lasere și goluri. Evită cercurile roșii în care cad mingi de foc. Dacă pierzi, păstrezi podul și viteza până termini etapa.
+Intră în portalul violet LUMI sau atinge numele lumii pentru a alege între lavă, acid, laguna crocodililor, junglă și nisip mișcător. Fiecare lume are opt etape. Progresul, viteza și cumpărăturile sunt salvate local, în același browser sau aceeași instalare a aplicației.
+
+Intră pe o bandă SPEED, ține înainte, apoi ieși lateral. Strânge taste pe insulă și mergi spre pod pentru a-l construi. Dincolo de pod, sari de pe dungile galbene și evită atacurile bossului. Fiecare evadare aduce un trofeu. Cumpără Turbo, Fulger sau Cometă din Magazin și antrenează-te pentru a crește viteza maximă de la 11 la 12, 13 sau 14 m/s. Reînceperea unei lumi păstrează trofeele, viteza și banda.
+
+Muzica pornește după prima interacțiune. Folosește ♫ pentru muzică și difuzorul pentru toate sunetele.
 
 Pe tabletă folosește joystickul și SALT. Pe calculator folosește săgețile sau WASD și Spațiu.
 
