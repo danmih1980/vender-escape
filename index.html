@@ -2,7 +2,7 @@
 <title>Vender Escape</title><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
 <style>
 *{box-sizing:border-box;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
-body{height:100vh;margin:0;overflow:hidden;background:linear-gradient(#6378f9,#8de7ff 42%,#ffe4f9);color:white;font:900 16px ui-rounded,'Arial Rounded MT Bold',system-ui,sans-serif}
+body{height:100vh;margin:0;overflow:hidden;background:linear-gradient(#604dba,#ff918c 32%,#ffcf99);color:white;font:900 16px ui-rounded,'Arial Rounded MT Bold',system-ui,sans-serif}
 canvas,main{position:fixed;inset:0;width:100%;height:100%}main{inset:max(18px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) max(22px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left));width:auto;height:auto;pointer-events:none}
 header,section,nav{display:flex;align-items:center;gap:10px}header{justify-content:space-between}
 h1{margin:0;font:1000 italic 28px/.95 system-ui;letter-spacing:-1.6px;filter:drop-shadow(0 3px #312260);text-shadow:0 0 6px #584bab}b{color:#ffdc38}
@@ -15,10 +15,10 @@ button:active{transform:translateY(3px)}section{position:absolute;left:50%;trans
 #jump span{font-size:38px;line-height:.7}
 dialog{background:#241c53;color:white;text-align:center;border:3px solid white;border-radius:30px;width:min(410px,92vw);padding:24px}dialog::backdrop{background:#1b104588}dialog button{display:block;width:100%;margin-top:14px;font-size:18px}#play{background:#56f3c9;color:#241c53}p{font-weight:600;line-height:1.55}small{color:#abbbff}
 @media(max-width:740px){h1{font-size:20px}progress{display:none}section{font-size:14px;padding:9px;gap:5px}main{left:10px;right:10px}nav{gap:4px}aside{bottom:26%;max-width:none;width:max-content;max-width:94%;font-size:13px}}
-@media(max-width:450px){section{top:60px}aside{bottom:20%}}
-</style>
-<canvas id="view"></canvas><main><header><h1>VENDER<br><b>ESCAPE</b></h1><section><span id="level"></span><progress max="48" value="0" id="bar"></progress><b>★ <span id="score">0</span>/24</b></section><nav><button id="sound" aria-label="Sunet">🔊</button><button id="pause" aria-label="Pauză">Ⅱ</button></nav></header>
-<aside id="tip">Mișcă joystickul și apasă SALT ca să sari pe taste.</aside>
+@media(max-width:530px){section{top:60px}aside{bottom:20%}}
+section b{background:#ffdf53;color:#241c53;border-radius:10px;padding:4px 9px}progress{accent-color:#36f6cc}#again[hidden]{display:none}</style>
+<canvas id="view"></canvas><main><header><h1>VENDER<br><b>ESCAPE</b></h1><section><span id="level"></span><progress max="4" value="0" id="bar"></progress><span id="parts"></span><b>Taste <span id="score">0</span></b></section><nav><button id="sound" aria-label="Sunet">🔊</button><button id="pause" aria-label="Pauză">Ⅱ</button></nav></header>
+<aside id="tip">Mergi pe insulă ca să aduni taste. Urmează săgețile spre pod!</aside>
 <div id="pad"><div id="stick"></div></div><button id="jump"><span>↑</span>SALT</button></main>
 <dialog id="menu"><h2 id="title">Pauză</h2><p id="info"></p><small id="status"></small><button id="play">Continuă</button><button id="again">De la început</button></dialog>
 <script src="game.js"></script>
