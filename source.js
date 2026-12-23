@@ -86,7 +86,42 @@ for(let i=0;i<9;i++){
    for(let s of [-1,1])box(g,.085,.07,2.8,0xffe6a5,s*1.89,-.32,tile.position.z)
   }
  }
- z-=depth+stride*count
+ if(count){
+  island.belts=[]
+  for(let s of [-1,1]){
+   const belt=new T.Group();g.add(belt);belt.position.set(4.95*s,0,2.7)
+   box(belt,3.55,.29,4.35,dark,0,.1,0)
+   for(let side of [-1,1])box(belt,.18,.38,4.35,0x33ffa2,side*1.68,.17,0)
+   for(let j=0;j<7;j++)island.belts.push(box(belt,3,.04,.14,0x48739c,0,.26,0))
+   label(belt,'SPEED',3.1,1.55,.31,'#70ffbf')
+   for(let side of [-1,1])box(belt,1,.08,.23,0x59ff99,side*.4,.31,-1.27).rotation.y=-side*.6
+  }
+  island.start=island.edge-count*stride
+  island.course=[]
+  for(let j=0;j<4+Math.floor(i/2);j++){
+   let x=j===0?0:((j+i)%2?1:-1)*(.65+.22*i)
+   let w=6.9-.38*i, d=8-.065*i, p=new T.Group()
+   g.add(p);p.position.set(x,0,island.start-z-j*11-d/2)
+   box(p,w,1,d,dark,0,-.55,0,.19)
+   box(p,w-.18,.26,d-.12,0x7166b5,0,-.13,0)
+   for(let s of [-1,1])box(p,.14,.08,d-.24,0x41fff4,s*(w/2-.16),0,0)
+   const trap=j%2===0?'spikes':'laser'
+   const hazard=new T.Group();p.add(hazard);hazard.position.z=-d/2+.5
+   box(p,w-.34,.06,.65,0xffcf27,0,.015,-d/2+2.75)
+   for(let s of [-1,1])box(p,1.2,.06,.32,0xffffff,.5*s,.02,.55).rotation.y=-s*.55
+   if(trap==='spikes'){
+    for(let n=0;n<9;n++)mesh(hazard,new T.ConeGeometry(.34,.87,6),0xff3255,(n-4)*(w-.48)/9,.435,0)
+   }else{
+    for(let s of [-1,1])box(hazard,.37,1.42,.53,0x322449,s*(w/2-.19),.71,0)
+    box(hazard,w,.24,.22,new T.MeshBasicMaterial({color:0xff1047}),0,.63,0)
+    box(hazard,w,.08,.24,new T.MeshBasicMaterial({color:0xffe9cf}),0,.63,0)
+   }
+   island.course.push({x,w,d,p,trap,hazard})
+  }
+  island.finish=island.start-island.course.length*11
+ }
+ z-=depth+stride*count+(island.course?.length||0)*11
+
 }
 for(let i=0;i<11;i++){
  let k=keycap(robot,palette[i%8],letters[i]);k.scale.set(.29,.31,.25);k.position.set(0,.94+i*.24,-.78);pack.push(k)
@@ -105,14 +140,83 @@ const lavaMat=new T.ShaderMaterial({
  c=mix(c,vec3(1.,.49,.33),smoothstep(20.,72.,distance(cameraPosition.xz,p)));
  gl_FragColor=vec4(c,1.);}`
 })
-const lava=mesh(scene,new T.PlaneGeometry(280,560),lavaMat,0,-2.35,-160);lava.rotation.x=-Math.PI/2
+const lava=mesh(scene,new T.PlaneGeometry(280,1080),lavaMat,0,-2.35,-420);lava.rotation.x=-Math.PI/2
 const peaks=[]
-for(let j=0;j<110;j++){
+for(let j=0;j<276;j++){
  let a=j*123.45,h=3+Math.sin(a)*3.2+Math.abs(Math.cos(j))*4
  let g=group((j%2?1:-1)*(13+12*Math.abs(Math.sin(a))),-2.6,10-j*3.2)
  mesh(g,new T.CylinderGeometry(1,3.3,h,6),0x433564,0,h/2,0)
  mesh(g,new T.CylinderGeometry(.96,1.16,.47,6),0xff7722,0,h,0)
  peaks.push(g)
+}
+const names=['Jar','Volt','Magmă','Fulger','Obsidian','Plasmă','Titan','Vulcan']
+const boss=group(0,0,0),armor=new T.MeshStandardMaterial({color:0xff4942})
+box(boss,2.9,2,2,armor,0,0,0,.43)
+box(boss,2.6,1.3,.46,dark,0,.02,1,.22)
+for(let s of [-1,1]){
+ box(boss,.83,.26,.12,new T.MeshBasicMaterial({color:0xffde37}),s*.55,.08,1.26).rotation.z=s*.36
+ mesh(boss,new T.ConeGeometry(.43,1.22,7),gold,s*1.02,1.25,0).rotation.z=-s*.44
+ box(boss,.95,1.15,1.22,dark,s*1.83,-.4,.32,.28)
+ sphere(boss,.42,armor,s*1.84,-.43,.83)
+}
+box(boss,1.45,.54,1.1,dark,0,-1.13,0)
+const flame=mesh(boss,new T.ConeGeometry(.5,1.3,9),gold,0,-1.83,0);flame.rotation.x=Math.PI
+const target=group(0,0,0)
+const rim=mesh(target,new T.RingGeometry(1.48,1.7,40),new T.MeshBasicMaterial({color:0xff1138,side:T.DoubleSide}),0,.15,0);rim.rotation.x=-Math.PI/2
+const disk=mesh(target,new T.CircleGeometry(1.48,40),new T.MeshBasicMaterial({color:0xff0022,transparent:true,opacity:.45}),0,.14,0);disk.rotation.x=-Math.PI/2
+const fire=sphere(scene,.55,new T.MeshBasicMaterial({color:0xffac20}),0,0,0)
+sphere(fire,.33,0xff4626,0,0,.35)
+let training=0,chasing=false,lead=0,cooldown=0,shot=0,grace=0,trainingNow=false
+const sprint=()=>6.3+training*4.7
+function resetBoss(){
+ chasing=false;shot=0;grace=0;trainingNow=false
+ fire.visible=target.visible=false
+ $('danger').hidden=true
+ armor.color.setHex([0xff453c,0x9545ff,0xfb772a,0x208dec,0x605477,0xf72587,0x2dceb4,0xc41c34][save]||0xff453c)
+}
+function lose(msg){
+ respawn();clear();ping(119);tip(msg+' Podul și viteza se păstrează.')
+}
+function pursue(dt,a){
+ if(!chasing){
+  chasing=true;lead=5.6;cooldown=.36;ping(165)
+  $('danger').hidden=false
+  tip('Sari de pe dungile galbene. Evită cercul roșu!')
+ }
+ lead=Math.min(8,lead+(lastZ-pos.z)-(7.65+.26*save)*dt)
+ if(lead<=.25){lose(names[save]+' te-a prins!');return}
+ cooldown-=dt
+ if(cooldown<=0){
+  shot=.88;cooldown=2.25-.09*save
+  target.position.set(pos.x,0,pos.z-6.55)
+  fire.visible=target.visible=true;ping(245)
+ }
+ if(shot>0){
+  shot-=dt
+  if(shot<=0){
+   fire.visible=target.visible=false
+   if(Math.hypot(pos.x-target.position.x,pos.z-target.position.z)<1.7&&pos.y<1.17){lose('Te-a lovit o minge de foc!');return}
+  }
+ }
+}
+let lastZ=0
+function animateBoss(a){
+ boss.visible=!!a.count
+ if(!a.count)return
+ const side=save%2?1:-1
+ boss.position.set(chasing?pos.x+side*(1.6+Math.min(3,lead*.55)):side*4.9,2.55+.24*Math.sin(clock*4),chasing?pos.z+Math.min(2.4,lead*.4):a.start-2)
+ boss.rotation.y=chasing?-side*1.08:-side*.4
+ flame.scale.y=.7+.26*Math.sin(clock*17)
+ if(shot>0){
+  let t=1-shot/.88
+  fire.position.lerpVectors(boss.position,target.position,t)
+  fire.position.y+=Math.sin(t*Math.PI)*2.7+.45
+  disk.scale.setScalar(t)
+ }
+ if(chasing)$('danger').textContent=names[save]+' • '+lead.toFixed(1)+' m'+(shot>0?'  🔥':'')
+ $('danger').style.background=lead<3?'#ac1632':'#361c4b'
+ if($('power').value!==training)$('speed').textContent='⚡ '+sprint().toFixed(1)+' m/s'
+ $('power').value=training
 }
 let keys={},joyX=0,joyZ=0,pointer=null,vy=0,floor=true,save=0,won=false,paused=false,clock=0,buffer=0,muted=false,audio,tipTime=7
 let stock=0,walked=0,blocked=false
@@ -128,20 +232,21 @@ function hud(){
  pack.forEach((k,i)=>k.visible=i<stock)
 }
 function respawn(){
+ resetBoss()
  pos.set(0,0,islands[save].z+2.6);floor=true;vy=buffer=0;blocked=false;robot.rotation.y=0
  camera.position.set(0,7.3,pos.z+9);hud()
 }
 function clear(){keys={};pointer=null;joyX=joyZ=buffer=0;$('stick').style.transform='none'}
 function menu(){
  paused=true;clear();$('title').textContent=won?'Vender a evadat!':'Pauză'
- $('info').textContent=won?'Ai construit 8 poduri din 60 de taste și ai traversat lava!':'Mergi pe insulă pentru a strânge taste. Tastele aurii îți dau câte două în plus. Urmează săgețile și mergi înainte ca să construiești podul. Dacă rămâi fără taste, întoarce-te pe insulă. Pe calculator folosește săgețile sau WASD și Spațiu.'
+ $('info').textContent=won?'Ai trecut de 8 boși și ai scăpat din vulcan!':'Pe banda verde, ține înainte până la 11 m/s, apoi ieși lateral. Adună taste pe insulă și construiește podul. La capăt începe urmărirea. Sari de pe dungile galbene peste țepi, lasere și lavă. Evită cercurile roșii. Pe calculator folosește WASD sau săgețile și Spațiu.'
  $('play').textContent=won?'Joacă din nou':'Continuă';$('again').hidden=won;$('menu').showModal()
 }
 function resume(restart){
  if(restart){
-  save=stock=walked=0;won=false
+  save=stock=walked=training=0;won=false
   for(let a of islands){a.built=0;a.parts.forEach(k=>k.visible=false);a.bonus.forEach(k=>k.visible=true)}
-  respawn();tip('Mergi pe insulă ca să aduni taste!')
+  respawn();tip('Intră pe o bandă verde și ține înainte!')
  }
  paused=false;$('menu').close()
 }
@@ -161,16 +266,26 @@ document.onvisibilitychange=()=>{if(document.hidden&&!paused)menu()}
 function earn(n){
  stock=Math.min(11,stock+n);hud();ping(480+stock*38)
  let a=islands[save]
- if(stock===a.count-a.built||stock===a.count-a.built+1&&n===2)tip('Ai destule taste! Urmează săgețile spre pod.')
+ if(!trainingNow&&(stock===a.count-a.built||stock===a.count-a.built+1&&n===2))tip('Ai destule taste! Urmează săgețile spre pod.')
 }
 function step(dt){
  clock+=dt;tipTime-=dt;if(tipTime<0)$('tip').hidden=true
  let dx=joyX+!!(keys.KeyD||keys.ArrowRight)-!!(keys.KeyA||keys.ArrowLeft),dz=joyZ+!!(keys.KeyS||keys.ArrowDown)-!!(keys.KeyW||keys.ArrowUp)
- let len=Math.hypot(dx,dz),v=(6.3+save*.2)/Math.max(1,len)
+ let len=Math.hypot(dx,dz),v=(pos.z>islands[save].edge?6.3:sprint())/Math.max(1,len)
  const a=islands[save],oldX=pos.x,oldZ=pos.z,edge=a.edge-a.built*stride
- if(len>.1){
+ const belt=floor&&Math.abs(Math.abs(pos.x)-4.95)<1.62&&Math.abs(pos.z-a.z-2.7)<2
+ const running=belt&&dz<-.35&&Math.abs(dx)<.43
+ if(belt&&!trainingNow)tip('Ține înainte ca să crești viteza. Ieși lateral.')
+ trainingNow=belt
+ if(running){
+  if(training<1){
+   training=Math.min(1,training+dt/2.7)
+   if(training===1){ping(1150);tip('Viteză maximă! Ieși lateral și construiește podul.')}
+  }
+  robot.rotation.y=Math.PI
+ }else if(len>.1){
   pos.x+=dx*v*dt;pos.z+=dz*v*dt;robot.rotation.y=Math.atan2(dx,dz)
-  if(dz<0&&Math.abs(dx)<.26&&Math.abs(pos.x)<1.9&&pos.z<a.edge+1)pos.x*=Math.exp(-5*dt)
+  if(dz<0&&Math.abs(dx)<.26&&Math.abs(pos.x)<1.9&&pos.z<a.edge+1&&pos.z>a.start)pos.x*=Math.exp(-5*dt)
  }
  if(pos.z>a.z+half-.35)pos.z=a.z+half-.35
  if(floor&&oldZ>=a.edge&&Math.abs(oldX)<=8.45&&stock<11){
@@ -183,27 +298,37 @@ function step(dt){
   if(stock){
    let k=a.parts[a.built++];stock--;k.visible=true;k.userData.born=clock
    blocked=false;ping(225+20*a.built);hud()
-   if(a.built===1)tip('Continuă să mergi pentru a construi podul!'); if(a.built===a.count)tip('Pod terminat! Treci prin poartă.')
+   if(a.built===1)tip('Continuă să mergi pentru a construi podul!'); if(a.built===a.count)tip(training<.7?'Viteză mică! Revino pe banda verde.':'Urmează un boss! Sari de pe dungile galbene.')
   }else{
    pos.z=Math.max(edge+.18,pos.z)
    if(!blocked||tipTime<=0){tip('Întoarce-te pe insulă ca să aduni taste.');blocked=true}
   }
  }
- if(buffer>0&&floor){vy=9.6;buffer=0;floor=false;ping(355)}
+ if(floor)grace=.08;else grace-=dt
+ if(buffer>0&&grace>0){grace=0;vy=9.6;buffer=0;floor=false;ping(355)}
  buffer-=dt
  const old=pos.y;vy-=25*dt;pos.y+=vy*dt
  const land=pos.z>=a.edge&&Math.abs(pos.x)<=8.45
+ const dist=a.start-pos.z
  const bridge=lane&&pos.z>=a.edge-a.built*stride
- const next=a.built===a.count&&pos.z<=a.edge-a.count*stride&&Math.abs(pos.x)<=8.45
- floor=(land||bridge||next)&&old>=0&&pos.y<=0
- if(floor){pos.y=vy=0}
- shadow.visible=pos.y>=0&&(land||bridge||next);shadow.position.set(pos.x,.07,pos.z)
+ const next=a.built===a.count&&pos.z<=a.finish&&Math.abs(pos.x)<=8.45
+ const padIndex=Math.floor(dist/11),pad=a.course[padIndex],along=dist-padIndex*11
+ const onPad=pad&&along<=pad.d&&Math.abs(pos.x-pad.x)<=pad.w*.5+.04
+ const supported=land||bridge||onPad||next
+ floor=supported&&old>=0&&pos.y<=0
+ if(floor)pos.y=vy=0
+ shadow.visible=pos.y>=0&&!!supported;shadow.position.set(pos.x,.07,pos.z)
  feet.forEach((f,i)=>f.position.z=(i?1:-1)*(!floor?.2:len>.1?Math.sin(clock*15)*.24:0))
- if(next&&floor){
-  save++;walked=0;ping(990);hud()
-  if(save===8){won=true;menu()}else tip('Insula '+(save+1)+' • Următorul pod are '+islands[save].count+' taste.')
+ if(onPad&&Math.abs(along-pad.d+.5)<.51&&pos.y<.89){
+  lose(pad.trap==='laser'?'Ai atins laserul!':'Ai atins țepii!');return
  }
- if(pos.y< -2.25){respawn();ping(130);tip('Înapoi pe insulă. Podul și tastele s-au păstrat!')}
+ if(next&&floor){
+  save++;walked=training=0;resetBoss();ping(990);hud()
+  if(save===8){won=true;menu()}else tip('Etapa '+(save+1)+' • Antrenează-te pe banda verde!')
+  return
+ }
+ if(pos.y< -2.25){lose('Ai căzut în lavă!');return}
+ if((dist>=0||chasing)&&a.built===a.count){lastZ=oldZ;pursue(dt,a)}
 }
 respawn()
 let prev=performance.now()
@@ -216,13 +341,16 @@ function frame(now){
  camera.position.z=pos.z+9;camera.position.y+=(7.3+Math.max(0,pos.y)*.32-camera.position.y)*(1-Math.exp(-8*dt))
  camera.lookAt(camera.position.x,1.25,pos.z-3.6)
  for(let a of islands){
-  a.g.visible=a.z>pos.z-78&&a.z<pos.z+60
+  a.g.visible=a.z>pos.z-78&&a.z<pos.z+133
   if(!a.g.visible)continue
+  if(a.belts)a.belts.forEach((b,j)=>b.position.z=((j%7+clock*3)%7-3.5)*.57)
+  for(let t of a.course||[])t.p.visible=Math.abs(t.p.position.z+a.z-pos.z)<65
   if(a.gate)a.gate.visible=pos.z>a.z+7
   for(let k of a.bonus){k.position.y=1+.19*Math.sin(clock*3);k.rotation.y=.35*Math.sin(clock*2)}
   for(let k of a.parts)if(k.visible)k.position.y=-1.7*Math.max(0,1-(clock-k.userData.born)/.12)**2
  }
  for(let g of peaks)g.visible=Math.abs(g.position.z-pos.z)<75
+ animateBoss(islands[save])
  renderer.render(scene,camera)
 }
 requestAnimationFrame(frame)

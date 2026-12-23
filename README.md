@@ -1,7 +1,9 @@
 # Vender Escape
 [Joc 3D pentru un jucător](https://danmih1980.github.io/vender-escape/)
 
-Mergi pe insule pentru a aduna taste. Tastele aurii dau câte două în plus. Urmează săgețile și mergi spre lavă pentru a construi automat cele opt poduri până la ESC. Dacă rămâi fără taste, întoarce-te pe insulă. Podul rămâne construit chiar dacă ai căzut în lavă. Pe tabletă folosește joystickul, iar pe calculator săgețile sau WASD. Saltul este opțional.
+Intră pe o bandă verde și ține înainte până ajungi la 11 m/s. Ieși lateral. Strânge taste mergând pe insulă și construiește podul peste lavă. Dincolo de fiecare pod te urmărește un boss. Sari de pe dungile galbene peste țepi, lasere și goluri. Evită cercurile roșii în care cad mingi de foc. Dacă pierzi, păstrezi podul și viteza până termini etapa.
+
+Pe tabletă folosește joystickul și SALT. Pe calculator folosește săgețile sau WASD și Spațiu.
 
 Pe iPad deschide în Safari, apoi alege Partajare → Adăugați la ecranul principal. Deschide aplicația prima dată cu internet. În meniul de pauză apare „Disponibil offline” după ce jocul s-a salvat pe dispozitiv.
 

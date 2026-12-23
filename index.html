@@ -16,9 +16,15 @@ button:active{transform:translateY(3px)}section{position:absolute;left:50%;trans
 dialog{background:#241c53;color:white;text-align:center;border:3px solid white;border-radius:30px;width:min(410px,92vw);padding:24px}dialog::backdrop{background:#1b104588}dialog button{display:block;width:100%;margin-top:14px;font-size:18px}#play{background:#56f3c9;color:#241c53}p{font-weight:600;line-height:1.55}small{color:#abbbff}
 @media(max-width:740px){h1{font-size:20px}progress{display:none}section{font-size:14px;padding:9px;gap:5px}main{left:10px;right:10px}nav{gap:4px}aside{bottom:26%;max-width:none;width:max-content;max-width:94%;font-size:13px}}
 @media(max-width:530px){section{top:60px}aside{bottom:20%}}
-section b{background:#ffdf53;color:#241c53;border-radius:10px;padding:4px 9px}progress{accent-color:#36f6cc}#again[hidden]{display:none}</style>
+section b{background:#ffdf53;color:#241c53;border-radius:10px;padding:4px 9px}progress{accent-color:#36f6cc}#again[hidden]{display:none}
+#stats,#danger{position:absolute;top:72px;background:#221940ef;border:2px solid #fff9;border-radius:16px;padding:8px 13px;font-size:15px}
+#stats{left:0;color:#73ffb6}#power{display:block;width:100%;height:12px}
+#danger{right:0;color:#ffdd6b}
+@media(max-width:530px){#stats,#danger{top:116px;font-size:12px;padding:6px}aside{font-size:12px}}
+dialog{overflow:auto;touch-action:pan-y}
+</style>
 <canvas id="view"></canvas><main><header><h1>VENDER<br><b>ESCAPE</b></h1><section><span id="level"></span><progress max="4" value="0" id="bar"></progress><span id="parts"></span><b>Taste <span id="score">0</span></b></section><nav><button id="sound" aria-label="Sunet">🔊</button><button id="pause" aria-label="Pauză">Ⅱ</button></nav></header>
-<aside id="tip">Mergi pe insulă ca să aduni taste. Urmează săgețile spre pod!</aside>
+<div id="stats"><span id="speed">⚡ 6.3 m/s</span><progress id="power" max="1" value="0"></progress></div><div id="danger" hidden></div><aside id="tip">Intră pe o bandă verde și ține înainte ca să prinzi viteză!</aside>
 <div id="pad"><div id="stick"></div></div><button id="jump"><span>↑</span>SALT</button></main>
 <dialog id="menu"><h2 id="title">Pauză</h2><p id="info"></p><small id="status"></small><button id="play">Continuă</button><button id="again">De la început</button></dialog>
 <script src="game.js"></script>
